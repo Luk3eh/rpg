@@ -103,6 +103,15 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);padding:0}
 .mc .tag{font-size:13px;color:var(--red2);margin-bottom:6px}
 .mc .bar{height:8px;margin:3px 0 8px}
 .mc .acts{display:flex;gap:6px;margin-top:8px}
+.mimg{width:100%;height:180px;object-fit:cover;object-position:center 20%;margin-bottom:8px;border:1px solid var(--line)}
+.portrait{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:16px}
+.pframe{position:relative;display:block;width:170px;aspect-ratio:3/4;padding:2px;border:0;cursor:pointer;background:var(--red);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.pframe>*{display:block;width:100%;height:100%}
+.pframe img{object-fit:cover;filter:grayscale(.35) contrast(1.05);transition:filter .5s}
+.pframe span{display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;background:#000;color:var(--dim);font-size:14px}
+.pframe::after{content:"";position:absolute;left:8px;right:8px;bottom:9px;height:2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--red2) 0 6px,transparent 6px 10px)}
+body.kg .portrait{filter:drop-shadow(0 0 12px rgba(255,51,71,.6))}
+body.kg .pframe img{filter:none}
 </style>
 </head>
 <body>
@@ -121,6 +130,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);padding:0}
 <main id="ficha">
 <section class="c5">
 <h2>Identidade</h2>
+<div class="portrait"><button type="button" id="pbtn" class="pframe" aria-label="Escolher imagem do personagem"><img id="pimg" alt="Imagem do personagem" hidden><span id="pph">Toque para adicionar a imagem do personagem</span></button><input type="file" id="pfile" accept="image/*" hidden><button type="button" id="pdel" class="x" style="width:auto;padding:4px 10px" hidden>Remover imagem</button></div>
 <div class="g2">
 <div><label for="f-nome">Nome</label><input id="f-nome" data-f="nome"></div>
 <div><label for="f-alias">Codinome / máscara</label><input id="f-alias" data-f="alias"></div>
@@ -199,8 +209,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);padding:0}
 <div id="mestre" class="mw" hidden>
 <section>
 <h2>Fichas do Mestre</h2>
-<p class="note">As fichas desta aba ficam salvas neste navegador, neste computador. O jogador usa “Exportar ficha” e te envia o arquivo .json; você importa aqui. Para não perder nada se limpar os dados do navegador, use “Exportar todas (backup)” de vez em quando.</p>
-<div class="mbar"><button id="novoNpc">Novo NPC</button><select id="impTipo" aria-label="Importar como"><option value="jogador">Importar como jogador</option><option value="npc">Importar como NPC</option></select><button id="impBtn">Importar ficha (.json)</button><button id="expAll">Exportar todas (backup)</button><input type="file" id="impFile" accept=".json,application/json" multiple hidden></div>
+<p class="note">Aqui ficam os NPCs e as fichas dos jogadores. Só você vê esta aba. O jogador usa “Exportar ficha” e te envia o arquivo .json; você importa aqui e a ficha fica guardada.</p>
+<div class="mbar"><button id="novoNpc">Novo NPC</button><select id="impTipo" aria-label="Importar como"><option value="jogador">Importar como jogador</option><option value="npc">Importar como NPC</option></select><button id="impBtn">Importar ficha (.json)</button><input type="file" id="impFile" accept=".json,application/json" multiple hidden></div>
 <p class="note" id="impMsg" aria-live="polite"></p>
 <div id="mlist" class="mlist"></div>
 </section>
@@ -254,6 +264,7 @@ $("notes").innerHTML=S.notes.map((t,i)=>`<div class="nt${t.c?" c":""}"><div clas
 }
 function fields(){
  document.querySelectorAll("[data-f]").forEach(e=>{e.value=S.f[e.dataset.f]??""});
+ setImg();
  kinfo();eyeUI();
 }
 function roll(label,bonus){
@@ -290,6 +301,10 @@ document.addEventListener("input",e=>{
 });
 function eyeUI(){const on=!!S.kg;document.body.classList.toggle("kg",on);$("eye").setAttribute("aria-pressed",on);$("eyestate").textContent=!on?"Olho humano. Ativar o Kakugan sozinho não dá nenhum bônus.":+S.fome>=100?`Kakugan ativo com a Fome no máximo: buff de +${+S.f.kgb||0} em Força, Agilidade e Vigor, mas o Mestre assume o controle do personagem.`:"Kakugan ativo. O buff e o controle do Mestre só entram quando a Fome chegar ao máximo."}
 $("eye").addEventListener("click",()=>{S.kg=!S.kg;eyeUI();attrs();updTot();save()});
+function setImg(){const i=$("pimg"),has=!!S.img;i.hidden=!has;if(has)i.src=S.img;$("pph").hidden=has;$("pdel").hidden=!has}
+$("pbtn").onclick=()=>$("pfile").click();
+$("pfile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,420/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);S.img=c.toDataURL("image/jpeg",.82);setImg();save()};im.src=r.result};r.readAsDataURL(f)};
+$("pdel").onclick=()=>{S.img="";setImg();save()};
 function init(){fields();attrs();lists();vitals();save()}
 init();
 const summ=()=>({nome:S.f.nome||"Sem nome",raca:S.f.raca||"",rank:S.f.rank||"",vida:+S.vida||0,vidaMax:+S.vidaMax||1,rc:+S.rc||0,rcMax:+S.rcMax||1});
@@ -301,22 +316,12 @@ function voltar(){clearTimeout(CT);flush();CUR=null;S=def();try{const r=localSto
 function abrir(id,x){let s;try{s=Object.assign(def(),JSON.parse(x.json))}catch(e){return}if(CUR){clearTimeout(CT);flush()}S=s;norm();CUR=id;CURTIPO=x.tipo==="npc"?"NPC":"jogador";edbar();init();showTab(false)}
 let DOCS=[];
 const mb=(l,a,b)=>{const w=document.createElement("div"),s=document.createElement("div"),br=document.createElement("div"),i=document.createElement("i");s.className="note";s.textContent=l+" "+a+" / "+b;br.className="bar";i.style.width=cl(a/b*100,0,100)+"%";br.appendChild(i);w.append(s,br);return w};
-function mlist(docs){DOCS=docs;const L=$("mlist");L.textContent="";if(!docs.length){const p=document.createElement("p");p.className="note";p.textContent="Nenhuma ficha guardada ainda. Crie um NPC ou importe as fichas dos jogadores.";L.appendChild(p);return}docs.forEach(d=>{const x=d.data()||{},c=document.createElement("div"),h=document.createElement("h3"),t=document.createElement("div"),a=document.createElement("div"),o=document.createElement("button"),z=document.createElement("button");c.className="mc";h.textContent=x.nome||"Sem nome";t.className="tag";t.textContent=(x.tipo==="npc"?"NPC":"Jogador")+", "+(x.raca||"sem natureza")+", rank "+(x.rank||"?");a.className="acts";o.textContent="Abrir";o.onclick=()=>abrir(d.id,x);z.textContent="Apagar";z.className="x";z.style.width="auto";z.style.padding="4px 10px";z.onclick=()=>{if(confirm("Apagar \""+(x.nome||"Sem nome")+"\" da aba Mestre?"))COL.doc(d.id).delete().catch(()=>{})};a.append(o,z);c.append(h,t,mb("Vida",+x.vida||0,+x.vidaMax||1),mb("RC",+x.rc||0,+x.rcMax||1),a);L.appendChild(c)})}
+function mlist(docs){DOCS=docs;const L=$("mlist");L.textContent="";if(!docs.length){const p=document.createElement("p");p.className="note";p.textContent="Nenhuma ficha guardada ainda. Crie um NPC ou importe as fichas dos jogadores.";L.appendChild(p);return}docs.forEach(d=>{const x=d.data()||{},c=document.createElement("div"),h=document.createElement("h3"),t=document.createElement("div"),a=document.createElement("div"),o=document.createElement("button"),z=document.createElement("button");c.className="mc";let im=null;try{const j=JSON.parse(x.json||"{}");if(j.img){im=document.createElement("img");im.src=j.img;im.alt="";im.className="mimg"}}catch(e){}h.textContent=x.nome||"Sem nome";t.className="tag";t.textContent=(x.tipo==="npc"?"NPC":"Jogador")+", "+(x.raca||"sem natureza")+", rank "+(x.rank||"?");a.className="acts";o.textContent="Abrir";o.onclick=()=>abrir(d.id,x);z.textContent="Apagar";z.className="x";z.style.width="auto";z.style.padding="4px 10px";z.onclick=()=>{if(confirm("Apagar \""+(x.nome||"Sem nome")+"\" da aba Mestre?"))COL.doc(d.id).delete().catch(()=>{})};a.append(o,z);c.append(...(im?[im]:[]),h,t,mb("Vida",+x.vida||0,+x.vidaMax||1),mb("RC",+x.rc||0,+x.rcMax||1),a);L.appendChild(c)})}
 $("novoNpc").onclick=async()=>{if(!COL)return;const n=def();n.f.nome="Novo NPC";const r=COL.doc("npc-"+Date.now().toString(36)),x=Object.assign({tipo:"npc",json:JSON.stringify(n),nome:n.f.nome,raca:n.f.raca,rank:n.f.rank,vida:n.vida,vidaMax:n.vidaMax,rc:n.rc,rcMax:n.rcMax});try{await r.set(x);abrir(r.id,x)}catch(e){$("impMsg").textContent="Não foi possível criar o NPC."}};
 $("impBtn").onclick=()=>$("impFile").click();
-$("impFile").onchange=async e=>{let ok=0;const add=async(x,tp,fn)=>{x=Object.assign(def(),x);await COL.doc((tp==="npc"?"npc-":"j-")+Date.now().toString(36)+Math.random().toString(36).slice(2,5)).set({tipo:tp,json:JSON.stringify(x),nome:x.f.nome||fn,raca:x.f.raca||"",rank:x.f.rank||"",vida:+x.vida||0,vidaMax:+x.vidaMax||1,rc:+x.rc||0,rcMax:+x.rcMax||1});ok++};for(const f of e.target.files){try{const o=JSON.parse(await f.text()),fn=f.name.replace(/\.json$/i,"");if(o&&Array.isArray(o.fichas)){for(const y of o.fichas)if(y&&y.sheet&&y.sheet.f&&Array.isArray(y.sheet.a))await add(y.sheet,y.tipo==="npc"?"npc":"jogador",fn)}else if(o&&o.f&&Array.isArray(o.a))await add(o,$("impTipo").value,fn)}catch(err){}}e.target.value="";$("impMsg").textContent=ok?ok+" ficha(s) importada(s).":"Nenhum arquivo válido. Use o .json gerado por “Exportar ficha”."};
-function dl(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$("exp").onclick=()=>dl(((S.f.nome||"").replace(/[^\w\- ]+/g,"").trim()||"ficha")+".json",JSON.stringify(S,null,1));
-const LS="tg-mestre";
-const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return{}}};
-const lsSet=o=>{try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
-const lsDocs=()=>{const o=lsGet();return Object.keys(o).sort().map(id=>({id,data:()=>o[id]}))};
-COL={doc:id=>({id,
- set:async x=>{const o=lsGet();o[id]=x;lsSet(o);mlist(lsDocs())},
- update:async x=>{const o=lsGet();o[id]=Object.assign(o[id]||{},x);lsSet(o);mlist(lsDocs())},
- delete:async()=>{const o=lsGet();delete o[id];lsSet(o);mlist(lsDocs())}})};
-$("expAll").onclick=()=>{const o=lsGet();dl("fichas-do-mestre.json",JSON.stringify({fichas:Object.keys(o).map(id=>({tipo:o[id].tipo,sheet:JSON.parse(o[id].json)}))},null,1))};
-$("tabM").hidden=false;mlist(lsDocs());
+$("impFile").onchange=async e=>{if(!COL)return;let ok=0;for(const f of e.target.files){try{const o=JSON.parse(await f.text());if(!o||!o.f||!Array.isArray(o.a))continue;const s=Object.assign(def(),o),tp=$("impTipo").value;await COL.doc((tp==="npc"?"npc-":"j-")+Date.now().toString(36)+Math.random().toString(36).slice(2,5)).set(Object.assign({tipo:tp,json:JSON.stringify(s),nome:s.f.nome||f.name.replace(/\.json$/i,""),raca:s.f.raca||"",rank:s.f.rank||"",vida:+s.vida||0,vidaMax:+s.vidaMax||1,rc:+s.rc||0,rcMax:+s.rcMax||1}));ok++}catch(err){}}e.target.value="";$("impMsg").textContent=ok?ok+" ficha(s) importada(s).":"Nenhum arquivo válido. Use o .json gerado por “Exportar ficha”."};
+$("exp").onclick=async()=>{try{const d=await claude.use("downloads");if(!d)throw 0;await d.save({filename:((S.f.nome||"").replace(/[^\w\- ]+/g,"").trim()||"ficha")+".json",data:JSON.stringify(S,null,1)})}catch(e){if(e&&e.code==="declined")return;alert("Não foi possível exportar a ficha aqui.")}};
+(async()=>{try{if(!window.claude||!claude.use)return;const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!user)return;if(!((await user.isOwner())||(await user.canEdit())))return;COL=db.collection("fichas");$("tabM").hidden=false;COL.onSnapshot(s=>mlist(s.docs),()=>{})}catch(e){}})();
 </script>
 </body>
 </html>
